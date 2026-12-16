@@ -31,13 +31,20 @@ jobs:
 
       - name: Install dependencies & build web app
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Wrap with Capacitor & add Android
         run: |
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "Nexus Focus" "com.conceptnexus.nexusfocus" --web-dir dist
+          npm install --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          rm -f capacitor.config.ts
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.conceptnexus.nexusfocus",
+            "appName": "Nexus Focus",
+            "webDir": "dist"
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
