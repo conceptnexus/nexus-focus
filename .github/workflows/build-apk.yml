@@ -1,0 +1,54 @@
+name: Build Nexus Focus Debug APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract zip
+        run: |
+          unzip -o nexus-focus.zip -d temp_app
+          if [ -f temp_app/package.json ]; then
+            cp -rf temp_app/* .
+          else
+            cp -rf temp_app/*/* .
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install dependencies & build web app
+        run: |
+          npm install
+          npm run build
+
+      - name: Wrap with Capacitor & add Android
+        run: |
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Nexus Focus" "com.conceptnexus.nexusfocus" --web-dir dist
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus-Focus-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
